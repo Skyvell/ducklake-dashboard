@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DuckLake — Top Coins Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+    <style>
+        :root {
+            --bg-primary: #f8f9fa;
+            --bg-card: #ffffff;
+            --bg-header: #1a1a2e;
+            --text-primary: #212529;
+            --text-secondary: #6c757d;
+            --text-on-dark: #ffffff;
+            --color-1: #4C72B0;
+            --color-2: #DD8452;
+            --color-3: #55A868;
+            --color-4: #C44E52;
+            --color-5: #8172B3;
+            --color-6: #937860;
+            --positive: #28a745;
+            --negative: #dc3545;
+            --neutral: #6c757d;
+            --gap: 16px;
+            --radius: 8px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: var(--gap);
+        }
+        .dashboard-header {
+            background: var(--bg-header);
+            color: var(--text-on-dark);
+            padding: 20px 24px;
+            border-radius: var(--radius);
+            margin-bottom: var(--gap);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .dashboard-header h1 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+        .dashboard-header .subtitle {
+            font-size: 12px;
+            color: rgba(255,255,255,0.6);
+            margin-top: 4px;
+        }
+        .filters {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .filter-group label {
+            font-size: 12px;
+            color: rgba(255,255,255,0.7);
+        }
+        .filter-group select,
+        .filter-group input[type="search"] {
+            padding: 6px 10px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 4px;
+            background: rgba(255,255,255,0.1);
+            color: var(--text-on-dark);
+            font-size: 13px;
+            min-width: 130px;
+        }
+        .filter-group select option {
+            background: var(--bg-header);
+            color: var(--text-on-dark);
+        }
+        .filter-group input[type="search"]::placeholder { color: rgba(255,255,255,0.5); }
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--gap);
+            margin-bottom: var(--gap);
+        }
+        .kpi-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .kpi-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        .kpi-value {
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+        .kpi-change { font-size: 13px; font-weight: 500; }
+        .kpi-change.positive { color: var(--positive); }
+        .kpi-change.negative { color: var(--negative); }
+        .kpi-change.neutral { color: var(--neutral); }
+        .chart-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: var(--gap);
+            margin-bottom: var(--gap);
+        }
+        .chart-row.second {
+            grid-template-columns: 1fr 1fr;
+        }
+        .chart-container {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .chart-container h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+        .chart-canvas-wrap { position: relative; height: 320px; }
+        .table-section {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            overflow-x: auto;
+        }
+        .table-section h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .data-table thead th {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 2px solid #dee2e6;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            user-select: none;
+            cursor: pointer;
+        }
+        .data-table thead th:hover {
+            color: var(--text-primary);
+            background: #f8f9fa;
+        }
+        .data-table thead th.numeric { text-align: right; }
+        .data-table tbody td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .data-table tbody td.numeric { text-align: right; font-variant-numeric: tabular-nums; }
+        .data-table tbody tr:hover { background: #f8f9fa; }
+        .data-table tbody tr:last-child td { border-bottom: none; }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .symbol-badge {
+            background: #eef2f7;
+            color: #344767;
+        }
+        .pos { color: var(--positive); font-weight: 600; }
+        .neg { color: var(--negative); font-weight: 600; }
+        .dashboard-footer {
+            margin-top: var(--gap);
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+            padding: 10px;
+        }
+        .note {
+            background: #fff8e1;
+            border-left: 3px solid #f5c518;
+            padding: 10px 14px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #5d4a00;
+            margin-bottom: var(--gap);
+        }
+        @media (max-width: 900px) {
+            .chart-row, .chart-row.second { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .dashboard-header { flex-direction: column; align-items: flex-start; }
+            .kpi-row { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-container">
+    <header class="dashboard-header">
+        <div>
+            <h1>DuckLake — Top Coins</h1>
+            <div class="subtitle">Source: <code>ducklake.marts.top_coins</code> · 50 coins</div>
+        </div>
+        <div class="filters">
+            <div class="filter-group">
+                <label>Type</label>
+                <select id="filter-type" onchange="dashboard.applyFilters()">
+                    <option value="all">All</option>
+                    <option value="stable">Stablecoins</option>
+                    <option value="nonstable">Non-stable</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Movement</label>
+                <select id="filter-move" onchange="dashboard.applyFilters()">
+                    <option value="all">All</option>
+                    <option value="gainers">Gainers (24h)</option>
+                    <option value="losers">Losers (24h)</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Search</label>
+                <input type="search" id="filter-search" placeholder="name or symbol…" oninput="dashboard.applyFilters()">
+            </div>
+        </div>
+    </header>
+
+    <div class="note">
+        <strong>Data note:</strong> <code>current_price</code> in the mart is stored as BIGINT, so any sub-dollar or fractional price is truncated to 0 or NULL. Only BTC ($79,089) has a usable price. All other metrics (market cap, volume, 24h %) are accurate.
+    </div>
+
+    <section class="kpi-row">
+        <div class="kpi-card">
+            <div class="kpi-label">Total Market Cap</div>
+            <div class="kpi-value" id="kpi-mcap">—</div>
+            <div class="kpi-change neutral" id="kpi-mcap-sub">across <span id="kpi-coin-count">0</span> coins</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Total 24h Volume</div>
+            <div class="kpi-value" id="kpi-vol">—</div>
+            <div class="kpi-change neutral" id="kpi-vol-sub">volume / mcap: <span id="kpi-vol-ratio">—</span></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Avg 24h Change</div>
+            <div class="kpi-value" id="kpi-avg">—</div>
+            <div class="kpi-change" id="kpi-avg-sub">market-cap weighted</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Gainers / Losers</div>
+            <div class="kpi-value" id="kpi-gl">—</div>
+            <div class="kpi-change neutral" id="kpi-gl-sub">24-hour</div>
+        </div>
+    </section>
+
+    <section class="chart-row">
+        <div class="chart-container">
+            <h3>Top 10 by Market Cap</h3>
+            <div class="chart-canvas-wrap"><canvas id="chart-mcap"></canvas></div>
+        </div>
+        <div class="chart-container">
+            <h3>Market Cap Share (Top 10 + Rest)</h3>
+            <div class="chart-canvas-wrap"><canvas id="chart-share"></canvas></div>
+        </div>
+    </section>
+
+    <section class="chart-row second">
+        <div class="chart-container">
+            <h3>Biggest Gainers — 24h</h3>
+            <div class="chart-canvas-wrap"><canvas id="chart-gainers"></canvas></div>
+        </div>
+        <div class="chart-container">
+            <h3>Biggest Losers — 24h</h3>
+            <div class="chart-canvas-wrap"><canvas id="chart-losers"></canvas></div>
+        </div>
+    </section>
+
+    <section class="table-section">
+        <h3>All Coins</h3>
+        <div id="table-container"></div>
+    </section>
+
+    <footer class="dashboard-footer">
+        Snapshot range: <span id="snap-range"></span>
+    </footer>
+</div>
+
+<script>
+const STABLES = new Set(['usdt','usdc','dai','usds','pyusd','usdg','usyc','usde','usd1','usdy','usdf','buidl']);
+
+const DATA = [
+ {coin_id:"bitcoin",symbol:"btc",name:"Bitcoin",rank:1,price:79089,mcap:1583508939028,vol:30353351129,chg:-1.46184,t:"2026-05-13T18:35:58.790Z"},
+ {coin_id:"ethereum",symbol:"eth",name:"Ethereum",rank:2,price:null,mcap:271633844557,vol:11562524965,chg:-0.62225,t:"2026-05-13T18:35:58.807Z"},
+ {coin_id:"tether",symbol:"usdt",name:"Tether",rank:3,price:null,mcap:189715968881,vol:69909295767,chg:-0.01496,t:"2026-05-13T18:35:53.920Z"},
+ {coin_id:"binancecoin",symbol:"bnb",name:"BNB",rank:4,price:null,mcap:90175312444,vol:1411491507,chg:2.41863,t:"2026-05-13T18:35:58.738Z"},
+ {coin_id:"ripple",symbol:"xrp",name:"XRP",rank:5,price:null,mcap:87767201167,vol:2293414816,chg:-0.5159,t:"2026-05-13T18:35:53.631Z"},
+ {coin_id:"usd-coin",symbol:"usdc",name:"USDC",rank:6,price:null,mcap:77032024437,vol:16869288646,chg:0.16373,t:"2026-05-13T18:35:53.553Z"},
+ {coin_id:"solana",symbol:"sol",name:"Solana",rank:7,price:null,mcap:52533891315,vol:3469234808,chg:-3.28306,t:"2026-05-13T18:35:52.966Z"},
+ {coin_id:"tron",symbol:"trx",name:"TRON",rank:8,price:null,mcap:33175311156,vol:469346129,chg:0.5419,t:"2026-05-13T18:35:41.315Z"},
+ {coin_id:"figure-heloc",symbol:"figr_heloc",name:"Figure Heloc",rank:9,price:null,mcap:18435426193,vol:119103416,chg:0.92154,t:"2026-05-13T18:35:45.758Z"},
+ {coin_id:"dogecoin",symbol:"doge",name:"Dogecoin",rank:10,price:null,mcap:17201977176,vol:1648715032,chg:2.8318,t:"2026-05-13T18:35:44.668Z"},
+ {coin_id:"whitebit",symbol:"wbt",name:"WhiteBIT Coin",rank:11,price:null,mcap:12368244501,vol:43494262,chg:-1.26767,t:"2026-05-13T18:35:46.042Z"},
+ {coin_id:"usds",symbol:"usds",name:"USDS",rank:12,price:null,mcap:11011809915,vol:116663369,chg:-0.02766,t:"2026-05-13T18:35:44.082Z"},
+ {coin_id:"cardano",symbol:"ada",name:"Cardano",rank:13,price:null,mcap:9771180692,vol:442029651,chg:-2.05768,t:"2026-05-13T18:35:46.822Z"},
+ {coin_id:"hyperliquid",symbol:"hype",name:"Hyperliquid",rank:14,price:null,mcap:9345831596,vol:309197918,chg:-2.53977,t:"2026-05-13T18:35:44.861Z"},
+ {coin_id:"leo-token",symbol:"leo",name:"LEO Token",rank:15,price:null,mcap:9223079805,vol:720011,chg:-1.52934,t:"2026-05-13T18:35:48.936Z"},
+ {coin_id:"zcash",symbol:"zec",name:"Zcash",rank:16,price:null,mcap:8977264408,vol:930625696,chg:-1.39896,t:"2026-05-13T18:35:44.256Z"},
+ {coin_id:"bitcoin-cash",symbol:"bch",name:"Bitcoin Cash",rank:17,price:null,mcap:8687253585,vol:204687639,chg:-1.31558,t:"2026-05-13T18:35:49.711Z"},
+ {coin_id:"monero",symbol:"xmr",name:"Monero",rank:18,price:null,mcap:7438665779,vol:129709072,chg:1.37586,t:"2026-05-13T18:35:55.039Z"},
+ {coin_id:"chainlink",symbol:"link",name:"Chainlink",rank:19,price:null,mcap:7399053115,vol:449403496,chg:-0.03825,t:"2026-05-13T18:35:46.927Z"},
+ {coin_id:"canton-network",symbol:"cc",name:"Canton",rank:20,price:null,mcap:5901326425,vol:7614153,chg:0.34069,t:"2026-05-13T18:35:46.142Z"},
+ {coin_id:"the-open-network",symbol:"ton",name:"Toncoin",rank:21,price:null,mcap:5679196096,vol:399915277,chg:-9.12061,t:"2026-05-13T18:35:53.025Z"},
+ {coin_id:"stellar",symbol:"xlm",name:"Stellar",rank:22,price:null,mcap:5322993653,vol:115061989,chg:-2.01108,t:"2026-05-13T18:35:40.974Z"},
+ {coin_id:"sui",symbol:"sui",name:"Sui",rank:23,price:null,mcap:4819460025,vol:743137812,chg:-2.47908,t:"2026-05-13T18:35:51.694Z"},
+ {coin_id:"usd1-wlfi",symbol:"usd1",name:"USD1",rank:24,price:null,mcap:4418160366,vol:1032137837,chg:0.0286,t:"2026-05-13T18:35:45.565Z"},
+ {coin_id:"dai",symbol:"dai",name:"Dai",rank:25,price:null,mcap:4394324611,vol:204328909,chg:0.01401,t:"2026-05-13T18:35:52.719Z"},
+ {coin_id:"litecoin",symbol:"ltc",name:"Litecoin",rank:26,price:null,mcap:4383136343,vol:376616556,chg:-0.7591,t:"2026-05-13T18:35:42.093Z"},
+ {coin_id:"memecore",symbol:"m",name:"MemeCore",rank:27,price:null,mcap:4224689722,vol:11730229,chg:-0.3011,t:"2026-05-13T18:35:44.462Z"},
+ {coin_id:"avalanche-2",symbol:"avax",name:"Avalanche",rank:28,price:null,mcap:4196652761,vol:235100720,chg:-0.06753,t:"2026-05-13T18:35:47.548Z"},
+ {coin_id:"hedera-hashgraph",symbol:"hbar",name:"Hedera",rank:29,price:null,mcap:4002380674,vol:74481287,chg:-0.88017,t:"2026-05-13T18:35:43.650Z"},
+ {coin_id:"ethena-usde",symbol:"usde",name:"Ethena USDe",rank:30,price:null,mcap:3969941663,vol:154650223,chg:0.03801,t:"2026-05-13T18:35:58.865Z"},
+ {coin_id:"shiba-inu",symbol:"shib",name:"Shiba Inu",rank:31,price:null,mcap:3694394744,vol:125099658,chg:-1.61542,t:"2026-05-13T18:35:41.126Z"},
+ {coin_id:"rain",symbol:"rain",name:"Rain",rank:32,price:null,mcap:3590070538,vol:27089916,chg:-0.07599,t:"2026-05-13T18:35:46.004Z"},
+ {coin_id:"paypal-usd",symbol:"pyusd",name:"PayPal USD",rank:33,price:null,mcap:3435690735,vol:147497800,chg:-0.02341,t:"2026-05-13T18:35:42.838Z"},
+ {coin_id:"global-dollar",symbol:"usdg",name:"Global Dollar",rank:34,price:null,mcap:3367113200,vol:157728653,chg:-0.02667,t:"2026-05-13T18:35:55.536Z"},
+ {coin_id:"crypto-com-chain",symbol:"cro",name:"Cronos",rank:35,price:null,mcap:3283697349,vol:22619573,chg:-4.04615,t:"2026-05-13T18:35:46.592Z"},
+ {coin_id:"hashnote-usyc",symbol:"usyc",name:"Circle USYC",rank:36,price:null,mcap:2993245535,vol:112267,chg:null,t:"2026-04-30T17:46:49.733Z"},
+ {coin_id:"bittensor",symbol:"tao",name:"Bittensor",rank:37,price:null,mcap:2813811677,vol:204514603,chg:-4.65767,t:"2026-05-13T18:35:50.992Z"},
+ {coin_id:"tether-gold",symbol:"xaut",name:"Tether Gold",rank:38,price:null,mcap:2783252285,vol:141098174,chg:0.70474,t:"2026-05-13T18:35:41.172Z"},
+ {coin_id:"blackrock-usd-institutional-digital-liquidity-fund",symbol:"buidl",name:"BlackRock BUIDL",rank:39,price:1,mcap:2402794616,vol:0,chg:0,t:"2026-05-13T18:30:14.421Z"},
+ {coin_id:"uniswap",symbol:"uni",name:"Uniswap",rank:40,price:null,mcap:2309105097,vol:179092933,chg:-2.10066,t:"2026-05-13T18:35:43.152Z"},
+ {coin_id:"polkadot",symbol:"dot",name:"Polkadot",rank:41,price:null,mcap:2250475239,vol:189878052,chg:1.91388,t:"2026-05-13T18:35:41.430Z"},
+ {coin_id:"pax-gold",symbol:"paxg",name:"PAX Gold",rank:42,price:null,mcap:2217109028,vol:136860306,chg:0.72206,t:"2026-05-13T18:35:46.873Z"},
+ {coin_id:"mantle",symbol:"mnt",name:"Mantle",rank:43,price:null,mcap:2153510830,vol:42657412,chg:-2.17734,t:"2026-05-13T18:35:42.681Z"},
+ {coin_id:"world-liberty-financial",symbol:"wlfi",name:"World Liberty Financial",rank:44,price:null,mcap:2120207087,vol:56403713,chg:-0.12803,t:"2026-05-13T18:35:44.307Z"},
+ {coin_id:"near",symbol:"near",name:"NEAR Protocol",rank:45,price:null,mcap:2035765310,vol:415946311,chg:1.5072,t:"2026-05-13T18:35:51.872Z"},
+ {coin_id:"ondo-us-dollar-yield",symbol:"usdy",name:"Ondo US Dollar Yield",rank:46,price:null,mcap:1891909179,vol:436396,chg:-0.09369,t:"2026-05-13T18:35:57.340Z"},
+ {coin_id:"ondo-finance",symbol:"ondo",name:"Ondo",rank:47,price:null,mcap:1871388338,vol:192193504,chg:-1.18219,t:"2026-05-13T18:35:42.398Z"},
+ {coin_id:"falcon-finance",symbol:"usdf",name:"Falcon USD",rank:48,price:null,mcap:1782795376,vol:217549,chg:0.06499,t:"2026-05-13T18:35:45.191Z"},
+ {coin_id:"pi-network",symbol:"pi",name:"Pi Network",rank:49,price:null,mcap:1784356147,vol:14175638,chg:-0.36869,t:"2026-05-13T18:35:47.568Z"},
+ {coin_id:"htx-dao",symbol:"htx",name:"HTX DAO",rank:50,price:null,mcap:1778703917,vol:68615695,chg:-0.2957,t:"2026-05-13T18:35:43.204Z"}
+];
+
+const COLORS = ['#4C72B0','#DD8452','#55A868','#C44E52','#8172B3','#937860','#DA8BC3','#8C8C8C','#CCB974','#64B5CD'];
+
+function fmtUSD(v) {
+    if (v == null) return '—';
+    const sign = v < 0 ? '-' : '';
+    v = Math.abs(v);
+    if (v >= 1e12) return `${sign}$${(v/1e12).toFixed(2)}T`;
+    if (v >= 1e9)  return `${sign}$${(v/1e9).toFixed(2)}B`;
+    if (v >= 1e6)  return `${sign}$${(v/1e6).toFixed(2)}M`;
+    if (v >= 1e3)  return `${sign}$${(v/1e3).toFixed(2)}K`;
+    return `${sign}$${v.toFixed(2)}`;
+}
+function fmtPct(v) {
+    if (v == null) return '—';
+    return `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
+}
+
+class Dashboard {
+    constructor(data) {
+        this.rawData = data;
+        this.filtered = data;
+        this.charts = {};
+        this.sortField = 'rank';
+        this.sortDir = 'asc';
+        this.init();
+    }
+    init() {
+        document.getElementById('snap-range').textContent =
+            new Date(Math.min(...this.rawData.map(d => new Date(d.t)))).toLocaleString() +
+            ' — ' +
+            new Date(Math.max(...this.rawData.map(d => new Date(d.t)))).toLocaleString();
+        this.renderKPIs();
+        this.renderCharts();
+        this.renderTable();
+    }
+    applyFilters() {
+        const type = document.getElementById('filter-type').value;
+        const move = document.getElementById('filter-move').value;
+        const q = document.getElementById('filter-search').value.trim().toLowerCase();
+        this.filtered = this.rawData.filter(r => {
+            const isStable = STABLES.has(r.symbol);
+            if (type === 'stable' && !isStable) return false;
+            if (type === 'nonstable' && isStable) return false;
+            if (move === 'gainers' && !(r.chg != null && r.chg > 0)) return false;
+            if (move === 'losers' && !(r.chg != null && r.chg < 0)) return false;
+            if (q && !(r.name.toLowerCase().includes(q) || r.symbol.toLowerCase().includes(q))) return false;
+            return true;
+        });
+        this.renderKPIs();
+        this.updateCharts();
+        this.renderTable();
+    }
+    renderKPIs() {
+        const d = this.filtered;
+        const totalMcap = d.reduce((a, r) => a + (r.mcap || 0), 0);
+        const totalVol = d.reduce((a, r) => a + (r.vol || 0), 0);
+        const withChg = d.filter(r => r.chg != null);
+        const weighted = withChg.reduce((a, r) => a + r.chg * r.mcap, 0) /
+                         (withChg.reduce((a, r) => a + r.mcap, 0) || 1);
+        const gainers = d.filter(r => r.chg != null && r.chg > 0).length;
+        const losers = d.filter(r => r.chg != null && r.chg < 0).length;
+
+        document.getElementById('kpi-mcap').textContent = fmtUSD(totalMcap);
+        document.getElementById('kpi-coin-count').textContent = d.length;
+        document.getElementById('kpi-vol').textContent = fmtUSD(totalVol);
+        document.getElementById('kpi-vol-ratio').textContent = totalMcap > 0
+            ? `${(totalVol / totalMcap * 100).toFixed(2)}%` : '—';
+        const avgEl = document.getElementById('kpi-avg');
+        avgEl.textContent = fmtPct(weighted);
+        const sub = document.getElementById('kpi-avg-sub');
+        sub.className = 'kpi-change ' + (weighted >= 0 ? 'positive' : 'negative');
+        document.getElementById('kpi-gl').innerHTML =
+            `<span class="pos">${gainers}</span> / <span class="neg">${losers}</span>`;
+    }
+    renderCharts() {
+        this.charts.mcap = this.makeMcapChart();
+        this.charts.share = this.makeShareChart();
+        this.charts.gainers = this.makeMoversChart('chart-gainers', 'gainers');
+        this.charts.losers = this.makeMoversChart('chart-losers', 'losers');
+    }
+    updateCharts() {
+        Object.values(this.charts).forEach(c => c && c.destroy());
+        this.renderCharts();
+    }
+    topN(field, n, sortDir='desc', filter=null) {
+        let d = [...this.filtered];
+        if (filter) d = d.filter(filter);
+        d.sort((a, b) => sortDir === 'desc' ? (b[field] - a[field]) : (a[field] - b[field]));
+        return d.slice(0, n);
+    }
+    makeMcapChart() {
+        const top = this.topN('mcap', 10);
+        const ctx = document.getElementById('chart-mcap').getContext('2d');
+        return new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: top.map(r => r.symbol.toUpperCase()),
+                datasets: [{
+                    label: 'Market Cap',
+                    data: top.map(r => r.mcap),
+                    backgroundColor: top.map((_, i) => COLORS[i % COLORS.length] + 'CC'),
+                    borderColor: top.map((_, i) => COLORS[i % COLORS.length]),
+                    borderWidth: 1,
+                    borderRadius: 4,
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: (items) => top[items[0].dataIndex].name,
+                            label: (c) => `Mcap: ${fmtUSD(c.parsed.y)}`
+                        }
+                    }
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { callback: (v) => fmtUSD(v) } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+    makeShareChart() {
+        const sorted = [...this.filtered].sort((a, b) => b.mcap - a.mcap);
+        const top10 = sorted.slice(0, 10);
+        const rest = sorted.slice(10);
+        const labels = top10.map(r => r.symbol.toUpperCase());
+        const data = top10.map(r => r.mcap);
+        if (rest.length) {
+            labels.push(`Rest (${rest.length})`);
+            data.push(rest.reduce((a, r) => a + r.mcap, 0));
+        }
+        const ctx = document.getElementById('chart-share').getContext('2d');
+        return new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels,
+                datasets: [{
+                    data,
+                    backgroundColor: labels.map((_, i) =>
+                        i === labels.length - 1 && rest.length ? '#cccccc' : COLORS[i % COLORS.length] + 'CC'),
+                    borderColor: '#fff',
+                    borderWidth: 2,
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, cutout: '55%',
+                plugins: {
+                    legend: { position: 'right', labels: { usePointStyle: true, padding: 10, font: { size: 11 } } },
+                    tooltip: {
+                        callbacks: {
+                            label: (c) => {
+                                const total = c.dataset.data.reduce((a, b) => a + b, 0);
+                                const pct = (c.parsed / total * 100).toFixed(1);
+                                return `${c.label}: ${fmtUSD(c.parsed)} (${pct}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    makeMoversChart(canvasId, kind) {
+        const filterFn = kind === 'gainers'
+            ? r => r.chg != null && r.chg > 0
+            : r => r.chg != null && r.chg < 0;
+        const sortDir = kind === 'gainers' ? 'desc' : 'asc';
+        const top = this.topN('chg', 10, sortDir, filterFn);
+        const color = kind === 'gainers' ? '#28a745' : '#dc3545';
+        const ctx = document.getElementById(canvasId).getContext('2d');
+        return new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: top.map(r => r.symbol.toUpperCase()),
+                datasets: [{
+                    label: '24h %',
+                    data: top.map(r => r.chg),
+                    backgroundColor: color + 'CC',
+                    borderColor: color,
+                    borderWidth: 1,
+                    borderRadius: 4,
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: (items) => top[items[0].dataIndex].name,
+                            label: (c) => `24h: ${fmtPct(c.parsed.x)}`
+                        }
+                    }
+                },
+                scales: {
+                    x: { ticks: { callback: (v) => `${v}%` } },
+                    y: { grid: { display: false } }
+                }
+            }
+        });
+    }
+    renderTable() {
+        const container = document.getElementById('table-container');
+        const cols = [
+            { f: 'rank',   l: '#',         numeric: true,  fmt: v => v },
+            { f: 'symbol', l: 'Symbol',    numeric: false, fmt: v => `<span class="badge symbol-badge">${v.toUpperCase()}</span>` },
+            { f: 'name',   l: 'Name',      numeric: false, fmt: v => v },
+            { f: 'mcap',   l: 'Market Cap',numeric: true,  fmt: fmtUSD },
+            { f: 'vol',    l: '24h Volume',numeric: true,  fmt: fmtUSD },
+            { f: 'chg',    l: '24h %',     numeric: true,  fmt: v => v == null ? '—' : `<span class="${v >= 0 ? 'pos' : 'neg'}">${fmtPct(v)}</span>` },
+            { f: 't',      l: 'Updated',   numeric: false, fmt: v => new Date(v).toLocaleString() },
+        ];
+        const sorted = [...this.filtered].sort((a, b) => {
+            const av = a[this.sortField], bv = b[this.sortField];
+            if (av == null && bv == null) return 0;
+            if (av == null) return 1;
+            if (bv == null) return -1;
+            const cmp = av < bv ? -1 : av > bv ? 1 : 0;
+            return this.sortDir === 'asc' ? cmp : -cmp;
+        });
+        let html = '<table class="data-table"><thead><tr>';
+        cols.forEach(c => {
+            const arrow = this.sortField === c.f ? (this.sortDir === 'asc' ? ' ▲' : ' ▼') : '';
+            html += `<th class="${c.numeric ? 'numeric' : ''}" onclick="dashboard.sort('${c.f}')">${c.l}${arrow}</th>`;
+        });
+        html += '</tr></thead><tbody>';
+        sorted.forEach(r => {
+            html += '<tr>';
+            cols.forEach(c => {
+                html += `<td class="${c.numeric ? 'numeric' : ''}">${c.fmt(r[c.f])}</td>`;
+            });
+            html += '</tr>';
+        });
+        html += '</tbody></table>';
+        if (!sorted.length) html = '<p style="color:var(--text-secondary);padding:20px;text-align:center;">No coins match the current filters.</p>';
+        container.innerHTML = html;
+    }
+    sort(field) {
+        if (this.sortField === field) {
+            this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            this.sortField = field;
+            this.sortDir = (field === 'rank' || field === 'name' || field === 'symbol') ? 'asc' : 'desc';
+        }
+        this.renderTable();
+    }
+}
+
+const dashboard = new Dashboard(DATA);
+</script>
+</body>
+</html>
